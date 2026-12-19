@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE HOLLOW — A Horror Experience</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600;800&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030607;color:#e9eeee;font-family:Inter,Arial,sans-serif}
+canvas{display:block;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.55) 100%);z-index:2}
+#grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.075;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");animation:grain .2s steps(2) infinite}
+@keyframes grain{0%{transform:translate(0,0)}100%{transform:translate(2%,-2%)}}
+#hud{position:fixed;inset:0;z-index:4;pointer-events:none}
+#top{position:absolute;top:22px;left:26px;font-size:11px;letter-spacing:4px;color:#9daaaa}
+#objective{position:absolute;top:52px;left:26px;font-size:13px;color:#e2e7e5;text-shadow:0 2px 10px #000}
+#status{position:absolute;right:26px;top:24px;text-align:right;font-size:11px;letter-spacing:2px;color:#aeb8b7}
+#battery{margin-top:9px;width:110px;height:4px;background:#273130;margin-left:auto}
+#batteryFill{height:100%;width:100%;background:#c2d0c8;transition:width .2s}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(230,240,235,.65);border-radius:50%;transform:translate(-50%,-50%)}
+#hint{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:12px;letter-spacing:2px;color:#d5dfda;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-family:Cinzel,serif;font-size:18px;letter-spacing:3px;color:#e4e8e5;text-shadow:0 2px 18px #000;opacity:0;transition:opacity .5s;text-align:center}
+#intro,#ending{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(20,31,31,.65),rgba(1,4,5,.98) 70%);text-align:center;padding:24px}
+.panel{max-width:690px}
+.eyebrow{font-size:10px;letter-spacing:6px;color:#8c9d99;margin-bottom:24px}
+h1{font:700 clamp(44px,9vw,88px)/.95 Cinzel,serif;letter-spacing:7px;margin:0;color:#e7ece9;text-shadow:0 0 40px rgba(160,190,180,.18)}
+.subtitle{font-size:12px;letter-spacing:4px;color:#9eaeaa;margin:18px 0 34px}
+.story{max-width:520px;margin:0 auto 30px;color:#b9c4c0;font:14px/1.9 Inter,sans-serif}
+button{pointer-events:auto;border:1px solid #82928c;background:rgba(160,180,170,.08);color:#edf3ef;padding:15px 32px;letter-spacing:4px;font-size:11px;cursor:pointer;transition:.25s}
+button:hover{background:rgba(190,215,200,.2);border-color:#d8e2dc}
+.controls{margin-top:22px;font-size:10px;line-height:2;color:#72817d;letter-spacing:1px}
+#ending{display:none}
+#damage{position:fixed;inset:0;z-index:5;pointer-events:none;background:rgba(100,0,0,0);transition:background .15s}
+#mobile{display:none;position:fixed;z-index:6;bottom:22px;left:0;right:0;justify-content:space-between;padding:0 22px;pointer-events:none;align-items:end}
+#mobile button{pointer-events:auto;padding:10px;border-radius:50%;width:52px;height:52px;letter-spacing:0;background:#111c1bdd;color:#fff;touch-action:none}
+@media(max-width:700px){#mobile{display:flex}.controls{font-size:9px}#top{left:14px}#objective{left:14px}#status{right:14px}}
+</style>
+</head>
+<body>
+<div id="intro"><div class="panel">
+<div class="eyebrow">A FIRST-PERSON HORROR EXPERIENCE</div>
+<h1>THE HOLLOW</h1><div class="subtitle">SOME THINGS SHOULD STAY BURIED</div>
+<p class="story">At 2:13 AM, your radio picked up a voice from the abandoned Wrenwood research station. It was your brother's voice. He disappeared there twelve years ago.<br><br>You came looking for answers. The station has been waiting for you.</p>
+<button id="start">ENTER THE STATION</button>
+<div class="controls">WASD / TOUCH BUTTONS — MOVE &nbsp; / &nbsp; SWIPE — LOOK<br>SHIFT / RUN — RUN &nbsp; / &nbsp; F — FLASHLIGHT &nbsp; / &nbsp; E — INTERACT</div>
+</div></div>
+<div id="ending"><div class="panel"><div class="eyebrow">TRANSMISSION RECOVERED</div><h1 id="endTitle">YOU ESCAPED</h1><p class="story" id="endText">The signal is finally quiet. But somewhere in the dark, something answers.</p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
+<div id="vignette"></div><div id="grain"></div><div id="damage"></div>
+<div id="hud"><div id="top">WRENWOOD RESEARCH STATION <span style="color:#53645f"> / SECTOR 04</span></div><div id="objective">OBJECTIVE: FIND 3 FUSE CELLS</div>
+<div id="status">FLASHLIGHT <span id="lightState">ON</span><div id="battery"><div id="batteryFill"></div></div><div style="margin-top:8px">FUSE CELLS <span id="count">0 / 3</span></div></div>
+<div id="cross"></div><div id="hint">[ E ] PICK UP</div><div id="toast"></div></div>
+<div id="mobile"><button id="left">◀</button><button id="back">▼</button><button id="run">RUN</button><button id="forward">▲</button><button id="right">▶</button><button id="lightBtn">☼</button><button id="useBtn">E</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const THREE = window.THREE;
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030809);scene.fog=new THREE.FogExp2(0x071010,.045);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);
+camera.position.set(0,1.7,8);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const controls={isLocked:false,lock(){document.body.requestPointerLock?.();},unlock(){document.exitPointerLock?.();},addEventListener(type,fn){document.addEventListener(type==='lock'?'pointerlockchange':'pointerlockchange',()=>{this.isLocked=!!document.pointerLockElement;if(type==='lock'&&this.isLocked)fn();if(type==='unlock'&&!this.isLocked)fn();});}};
+camera.rotation.order='YXZ';
+document.addEventListener('mousemove',e=>{if(!controls.isLocked)return;camera.rotation.y-=e.movementX*0.0022;camera.rotation.x-=e.movementY*0.0022;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x,-1.45,1.45);});
+document.addEventListener('pointerlockchange',()=>{controls.isLocked=!!document.pointerLockElement;});
+scene.add(new THREE.HemisphereLight(0x8ca9a0,0x080b0b,.35));
+const moon=new THREE.DirectionalLight(0x9db6ad,.5);moon.position.set(-8,14,5);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const flashlight=new THREE.SpotLight(0xd8eee2,95,24,Math.PI/7,.45,1.4);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);camera.add(flashlight);camera.add(flashlight.target);flashlight.target.position.set(0,0,-1);
+const ambient=new THREE.PointLight(0x426b61,1.2,12);ambient.position.set(0,3,-16);scene.add(ambient);
+const mat=(color,rough=1,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const concrete=mat(0x26302e),dark=mat(0x101918),rust=mat(0x44312a),floorMat=mat(0x1c2523),metal=mat(0x4d5a55,.55,.65);
+function box(w,h,d,m,x,y,z,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+box(42,.5,58,floorMat,0,-.28,-12);box(42,.5,58,concrete,0,5.5,-12);
+for(let x of [-21,21])box(.6,6,58,concrete,x,2.5,-12);
+for(let z of [17,-41])box(42,6,.6,concrete,0,2.5,z);
+for(let z=12;z>-39;z-=8){box(42,.35,.35,concrete,0,4.7,z);for(let x of [-14,-7,0,7,14])box(.35,5,.35,concrete,x,2.2,z);}
+for(let i=0;i<34;i++){let x=(Math.random()-.5)*36,z=12-Math.random()*49;let pipe=box(.12,.12,2.5,metal,x,4.8,z,false);pipe.rotation.y=Math.random()*.3; if(i%3===0){let lamp=new THREE.PointLight(0x8a3328,.55,5);lamp.position.set(x,4.3,z);scene.add(lamp);}}
+for(let i=0;i<20;i++){let x=(Math.random()-.5)*34,z=10-Math.random()*45;let stain=new THREE.Mesh(new THREE.CircleGeometry(.4+Math.random()*1.2,16),new THREE.MeshBasicMaterial({color:0x080e0d,transparent:true,opacity:.45,side:THREE.DoubleSide}));stain.rotation.x=-Math.PI/2;stain.position.set(x,-.015,z);scene.add(stain);}
+function crate(x,z){box(1.5,1.4,1.5,rust,x,.7,z);for(let y of [.2,1.2])box(1.55,.08,1.55,metal,x,y,z,false)}
+crate(-4,1);crate(5,-9);crate(-8,-22);crate(8,-31);
+for(let z of [8,-5,-18,-31]){box(3,.12,.15,metal,0,3.8,z,false);let bulb=new THREE.PointLight(0xa84b32,1.1,8);bulb.position.set(0,3.4,z);scene.add(bulb);}
+const door=box(3.2,4,.25,metal,0,2,-39);box(3.5,.18,.3,rust,0,4.1,-39.05);
+const fuses=[];for(let p of [[-12,0],[11,-14],[-5,-29]]){let g=new THREE.Group();let core=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.55,12),new THREE.MeshStandardMaterial({color:0x9ce9c4,emissive:0x286c50,emissiveIntensity:2,metalness:.6,roughness:.25}));core.rotation.z=Math.PI/2;g.add(core);let glow=new THREE.PointLight(0x65e5a8,1.5,4);g.add(glow);g.position.set(p[0],.8,p[1]);scene.add(g);fuses.push(g);}
+const monster=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.6,5,8),mat(0x050909,.95));body.position.y=1.4;body.castShadow=true;monster.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),mat(0x080b0a));head.position.y=2.55;monster.add(head);
+for(let x of [-.16,.16]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xc9e8d8}));eye.position.set(x,2.59,-.35);monster.add(eye);}
+for(let i=0;i<4;i++){let limb=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,1.5,6),mat(0x070a09));limb.position.set(i%2?-.45:.45,.8,i<2?-.2:.2);limb.rotation.z=(i%2?-.35:.35);monster.add(limb);}
+monster.position.set(13,0,-28);scene.add(monster);
+let collected=0,battery=100,lightOn=true,game=false,dead=false,win=false,near=null,lastTime=0,toastTimer=0,monsterSpeed=.9;
+const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const keys={};let running=false;
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;toastTimer=2.4;}
+function sound(freq=90,duration=.18,type='sine',vol=.035){try{let c=audioCtx;if(!c)return;let o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.stop(c.currentTime+duration);}catch(e){}}
+let audioCtx;
+$('start').addEventListener('click',()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=new AC();audioCtx.resume?.();}}catch(e){}game=true;$('intro').style.display='none';if(!isTouch){try{controls.lock();}catch(e){}}toast('THE SIGNAL IS COMING FROM BELOW');});
+
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')running=true;if(e.code==='KeyF'){toggleLight();}if(e.code==='KeyE')interact();});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift'))running=false;});
+function toggleLight(){lightOn=!lightOn;flashlight.visible=lightOn;$('lightState').textContent=lightOn?'ON':'OFF';}
+if($('lightBtn'))$('lightBtn').addEventListener('click',toggleLight);if($('useBtn'))$('useBtn').addEventListener('click',interact);
+function interact(){if(near!==null&&fuses[near]){scene.remove(fuses[near]);fuses[near]=null;collected++;$('count').textContent=collected+' / 3';sound(520,.25,'triangle',.06);toast('FUSE CELL RECOVERED');if(collected===3){$('objective').textContent='OBJECTIVE: RESTORE POWER AT THE EXIT';toast('THE EXIT IS OPENING');door.material=mat(0x7c9b89,.4,.5);}}else if(collected===3&&camera.position.distanceTo(new THREE.Vector3(0,1.7,-37))<4){win=true;finish(true);}}
+function finish(success){controls.unlock();$('ending').style.display='flex';$('endTitle').textContent=success?'YOU ESCAPED':'THE HOLLOW FOUND YOU';$('endText').textContent=success?'The station lights flicker on. Behind you, the radio whispers your name one last time.':'The signal fades. The station has a new voice to keep it company.';}
+function holdButton(id,code){const el=$(id);if(!el)return;const down=e=>{e.preventDefault();keys[code]=true;};const up=e=>{e.preventDefault();keys[code]=false;};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up));}
+holdButton('left','KeyA');holdButton('right','KeyD');holdButton('forward','KeyW');holdButton('back','KeyS');
+const runButton=$('run');if(runButton){runButton.addEventListener('pointerdown',e=>{e.preventDefault();running=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>runButton.addEventListener(ev,()=>running=false));}
+let touchX=null,touchY=null;renderer.domElement.style.touchAction='none';renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchX===null||!game)return;const t=e.touches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;camera.rotation.y-=dx*.004;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-dy*.004,-1.4,1.4);touchX=t.clientX;touchY=t.clientY;},{passive:true});renderer.domElement.addEventListener('touchend',()=>{touchX=null;touchY=null;});
+const clock=new THREE.Clock(),forward=new THREE.Vector3(),right=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(game&&!dead&&!win&&(controls.isLocked||isTouch)){
+battery=Math.max(0,battery-(lightOn?dt*.55:0));if(battery<=0&&lightOn){lightOn=false;flashlight.visible=false;$('lightState').textContent='OFF';toast('FLASHLIGHT BATTERY DEPLETED');}
+$('batteryFill').style.width=battery+'%';let speed=running?5.2:3.1;forward.set(0,0,0);camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,camera.up).normalize();let move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(speed*dt);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-19.5,19.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-39,15);camera.position.y=1.7+Math.sin(performance.now()*.009)*(move.lengthSq()?0.035:0.008);
+let closest=5;near=null;fuses.forEach((f,i)=>{if(!f)return;f.rotation.y+=dt*.8;f.position.y=.8+Math.sin(performance.now()*.002+i)*.12;let d=camera.position.distanceTo(f.position);if(d<closest){closest=d;near=i;}});if(near!==null){$('hint').textContent='[ E ] PICK UP FUSE CELL';$('hint').style.opacity=1;}else if(collected===3&&camera.position.distanceTo(new THREE.Vector3(0,1.7,-37))<4){$('hint').textContent='[ E ] OPEN EXIT';$('hint').style.opacity=1;}else{$('hint').style.opacity=0;}
+let target=camera.position.clone();target.y=0;let md=new THREE.Vector3(monster.position.x,0,monster.position.z).distanceTo(target);if(md<19){let dir=target.clone().sub(monster.position);dir.y=0;dir.normalize();monster.position.addScaledVector(dir,dt*(md<7?1.9:1.15));monster.lookAt(camera.position.x,1.4,camera.position.z);if(md<1.45){dead=true;$('damage').style.background='rgba(110,0,0,.38)';finish(false);}if(md<8&&Math.random()<.012)sound(48,.5,'sawtooth',.025);}
+else{monster.position.x+=Math.sin(performance.now()*.0004)*dt*.3;}
+monster.position.x=THREE.MathUtils.clamp(monster.position.x,-18,18);monster.position.z=THREE.MathUtils.clamp(monster.position.z,-38,14);
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0;}
+}
+renderer.render(scene,camera);}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
